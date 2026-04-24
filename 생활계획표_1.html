@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>생활계획표</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f7f6f3; --surface: #fff; --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.08); --text: #1a1a1a; --text2: #666; --text3: #aaa;
+    --life: #1D9E75; --eng: #185FA5; --tax: #BA7517;
+    --accent: #534AB7; --sat: #185FA5; --sun: #c0392b;
+  }
+  body { font-family: 'Noto Sans KR','Apple SD Gothic Neo',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px 24px 80px; }
+  .app { max-width: 1600px; margin: 0 auto; }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .app-title { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+  .app-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .top-right { display: flex; align-items: center; gap: 10px; }
+  .sync-status { font-size: 12px; color: var(--text3); }
+  .sync-status.ok { color: var(--life); }
+  .sync-status.err { color: var(--sun); }
+  .add-btn { background: var(--accent); border: none; border-radius: 9px; padding: 8px 18px; font-size: 13px; font-weight: 500; color: #fff; cursor: pointer; font-family: inherit; }
+  .add-btn:hover { opacity: 0.88; }
+  .weeks { display: flex; flex-direction: column; gap: 14px; }
+  .week-block { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); }
+  .week-hdr { display: flex; align-items: center; justify-content: space-between; padding: 11px 18px; background: var(--surface2); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+  .week-hdr:hover { background: #e8e7e1; }
+  .week-hdr-title { font-size: 13px; font-weight: 600; }
+  .week-hdr-right { display: flex; align-items: center; gap: 10px; }
+  .prog-wrap { display: flex; align-items: center; gap: 7px; }
+  .prog-bar { width: 72px; height: 3px; background: rgba(0,0,0,0.1); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s; }
+  .prog-txt { font-size: 11px; color: var(--text3); }
+  .chevron { font-size: 12px; color: var(--text3); display: inline-block; transition: transform 0.2s; }
+  .week-body { padding: 12px; }
+  .day-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 10px; }
+  .day-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .day-card.today { border: 2px solid var(--accent); }
+  .day-card.weekend { background: #faf9f7; }
+  .day-hdr { padding: 9px 11px 7px; border-bottom: 1px solid var(--border); }
+  .day-name { font-size: 10px; font-weight: 500; color: var(--text3); margin-bottom: 2px; }
+  .day-name.sat { color: var(--sat); } .day-name.sun { color: var(--sun); }
+  .day-date { font-size: 19px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; color: var(--text); }
+  .day-card.today .day-date { color: var(--accent); }
+  .day-body { padding: 8px 9px 11px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .sec-label { font-size: 8px; font-weight: 700; letter-spacing: 0.09em; color: #ccc; text-transform: uppercase; margin-bottom: 3px; }
+  .sec-block { background: var(--surface2); border-radius: 8px; padding: 8px 9px; }
+  .day-card.weekend .sec-block { background: #eeeee7; }
+  .sec-title { font-size: 11px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+  .divider { height: 1px; background: rgba(0,0,0,0.07); margin: 8px 0; }
+  .todo-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 4px; }
+  .todo-item { display: flex; align-items: flex-start; gap: 6px; }
+  .todo-cb { width: 13px; height: 13px; flex-shrink: 0; margin-top: 2px; cursor: pointer; }
+  .todo-txt { flex: 1; font-size: 11px; background: none; border: none; outline: none; font-family: inherit; line-height: 1.5; padding: 0; resize: none; min-height: 17px; overflow: hidden; color: var(--text); }
+  .todo-txt.done { text-decoration: line-through; color: var(--text3); }
+  .todo-txt::placeholder { color: #ccc; }
+  .del-todo { background: none; border: none; cursor: pointer; color: #ccc; font-size: 13px; padding: 0 2px; line-height: 1; flex-shrink: 0; opacity: 0; }
+  .todo-item:hover .del-todo { opacity: 1; }
+  .add-todo-btn { font-size: 10px; color: #ccc; background: none; border: none; cursor: pointer; padding: 2px 0; font-family: inherit; }
+  .add-todo-btn:hover { color: var(--text3); }
+  .note-area { width: 100%; border: 1px solid rgba(0,0,0,0.08); background: var(--surface); border-radius: 5px; padding: 5px 7px; font-size: 11px; color: var(--text); font-family: inherit; resize: none; outline: none; min-height: 42px; line-height: 1.6; margin-top: 4px; }
+  .day-card.weekend .note-area { background: #f5f4ee; }
+  .note-area:focus { border-color: rgba(0,0,0,0.18); }
+  .note-area::placeholder { color: #ccc; }
+  .empty { text-align: center; padding: 4rem 2rem; color: var(--text3); font-size: 13px; background: var(--surface); border-radius: 14px; border: 1px solid var(--border); }
+  .empty strong { display: block; font-size: 15px; color: var(--text2); margin-bottom: 8px; }
+  .loading { position: fixed; inset: 0; background: rgba(247,246,243,0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999; gap: 12px; }
+  .spinner { width: 28px; height: 28px; border: 2.5px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .loading-txt { font-size: 13px; color: var(--text3); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="loading" class="loading">
+  <div class="spinner"></div>
+  <div class="loading-txt">데이터 불러오는 중...</div>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <div class="top-bar">
+    <div>
+      <div class="app-title">생활계획표</div>
+      <div class="app-sub">매주 꾸준히 기록해요</div>
+    </div>
+    <div class="top-right">
+      <span class="sync-status" id="sync-status"></span>
+      <button class="add-btn" onclick="addWeek()">+ 이번 주 추가</button>
+    </div>
+  </div>
+  <div class="weeks" id="weeks"></div>
+</div>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXwAFYtr5SCFlg8fT0yiZVxA7Hsg4tdsxX6ZivAnbMM1VNh_DFF6WT6O5ZB0NCWaQW/exec';
+const DATA_KEY = 'planner_main';
+const DAYS_FULL = ['월요일','화요일','수요일','목요일','금요일','토요일','일요일'];
+
+let appData = { weeks: [], days: {} };
+let saveTimer = null;
+
+async function remoteLoad() {
+  try {
+    const res = await fetch(SCRIPT_URL + '?key=' + DATA_KEY);
+    const json = await res.json();
+    return json.value || null;
+  } catch(e) { return null; }
+}
+
+async function remoteSave(data) {
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ key: DATA_KEY, value: data })
+    });
+    setStatus('ok', '저장됨 ✓');
+  } catch(e) {
+    setStatus('err', '저장 실패 (네트워크 확인)');
+  }
+}
+
+function setStatus(type, msg) {
+  const el = document.getElementById('sync-status');
+  el.textContent = msg; el.className = 'sync-status ' + type;
+  setTimeout(() => { el.textContent = ''; el.className = 'sync-status'; }, 2500);
+}
+
+function triggerSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  setStatus('', '저장 중...');
+  saveTimer = setTimeout(() => remoteSave(appData), 800);
+}
+
+function getMonday(d) {
+  const dt = new Date(d), day = dt.getDay();
+  dt.setDate(dt.getDate() + (day === 0 ? -6 : 1 - day));
+  dt.setHours(0,0,0,0); return dt;
+}
+function fmtKey(d) {
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmtDisp(d) { return (d.getMonth()+1)+'/'+d.getDate(); }
+function weekLabel(mk) {
+  const m = new Date(mk); m.setHours(0,0,0,0);
+  const s = new Date(m); s.setDate(s.getDate()+6);
+  const m1=m.getMonth()+1, d1=m.getDate(), m2=s.getMonth()+1, d2=s.getDate();
+  return m.getFullYear()+'년 '+(m1===m2 ? m1+'월 '+d1+'~'+d2+'일' : m1+'월 '+d1+'일 ~ '+m2+'월 '+d2+'일');
+}
+function autoResize(el) { el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
+function getDayData(ds) { return appData.days[ds] || {}; }
+function setDayField(ds, field, val) {
+  appData.days[ds] = { ...getDayData(ds), [field]: val };
+  triggerSave();
+}
+function getTodos(ds, f) { return getDayData(ds)[f] || []; }
+function getNote(ds, f) { return getDayData(ds)[f] || ''; }
+
+function makeDot(color) {
+  const s = document.createElement('span');
+  s.className = 'dot'; s.style.background = color; return s;
+}
+function makeSecTitle(label, color) {
+  const d = document.createElement('div'); d.className = 'sec-title';
+  d.append(makeDot(color), label); return d;
+}
+function makeDivider() { const d = document.createElement('div'); d.className = 'divider'; return d; }
+
+function makeTodoList(ds, field, accent) {
+  const wrap = document.createElement('div');
+  function draw() {
+    wrap.innerHTML = '';
+    const todos = getTodos(ds, field);
+    const list = document.createElement('div'); list.className = 'todo-list';
+    todos.forEach((t, idx) => {
+      const item = document.createElement('div'); item.className = 'todo-item';
+      const cb = document.createElement('input'); cb.type='checkbox'; cb.className='todo-cb';
+      cb.checked = !!t.checked; cb.style.accentColor = accent;
+      const txt = document.createElement('textarea');
+      txt.className = 'todo-txt' + (t.checked ? ' done' : '');
+      txt.value = t.text || ''; txt.placeholder = '할 일...'; txt.rows = 1;
+      cb.onchange = () => {
+        const arr = getTodos(ds,field); arr[idx].checked = cb.checked;
+        setDayField(ds, field, arr);
+        txt.className = 'todo-txt' + (cb.checked ? ' done' : '');
+        updateAllProgress();
+      };
+      txt.oninput = () => {
+        autoResize(txt);
+        const arr = getTodos(ds,field); arr[idx].text = txt.value;
+        setDayField(ds, field, arr);
+      };
+      setTimeout(() => autoResize(txt), 0);
+      const del = document.createElement('button'); del.className='del-todo'; del.textContent='×';
+      del.onclick = () => {
+        const arr = getTodos(ds,field); arr.splice(idx,1);
+        setDayField(ds, field, arr); draw(); updateAllProgress();
+      };
+      item.append(cb, txt, del); list.appendChild(item);
+    });
+    const addBtn = document.createElement('button'); addBtn.className='add-todo-btn'; addBtn.textContent='+ 추가';
+    addBtn.onclick = () => {
+      const arr = getTodos(ds,field); arr.push({id:Date.now(),text:'',checked:false});
+      setDayField(ds, field, arr); draw();
+      setTimeout(() => { const ts=wrap.querySelectorAll('textarea'); if(ts.length) ts[ts.length-1].focus(); }, 30);
+    };
+    wrap.appendChild(list); wrap.appendChild(addBtn);
+  }
+  draw(); return wrap;
+}
+
+function makeNoteField(ds, noteKey, placeholder) {
+  const ta = document.createElement('textarea'); ta.className='note-area';
+  ta.placeholder=placeholder; ta.rows=2; ta.value=getNote(ds,noteKey);
+  ta.oninput = () => { autoResize(ta); setDayField(ds, noteKey, ta.value); };
+  setTimeout(() => autoResize(ta), 0); return ta;
+}
+
+function renderDayCard(dateStr, dayIdx) {
+  const isSat=dayIdx===5, isSun=dayIdx===6;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const d=new Date(dateStr); d.setHours(0,0,0,0);
+  const isToday=d.getTime()===today.getTime();
+
+  const card=document.createElement('div');
+  card.className='day-card'+(isToday?' today':'')+(isSat||isSun?' weekend':'');
+
+  const hdr=document.createElement('div'); hdr.className='day-hdr';
+  const nm=document.createElement('div');
+  nm.className='day-name'+(isSat?' sat':isSun?' sun':'');
+  nm.textContent=DAYS_FULL[dayIdx];
+  const dt=document.createElement('div'); dt.className='day-date'; dt.textContent=fmtDisp(d);
+  hdr.append(nm,dt); card.appendChild(hdr);
+
+  const body=document.createElement('div'); body.className='day-body';
+
+  // 생활
+  const lw=document.createElement('div'); lw.innerHTML='<div class="sec-label">생활</div>';
+  const ls=document.createElement('div'); ls.className='sec-block';
+  ls.appendChild(makeSecTitle('운동','#1D9E75'));
+  ls.appendChild(makeTodoList(dateStr,'exercise','#1D9E75'));
+  ls.appendChild(makeDivider());
+  ls.appendChild(makeSecTitle('식사','#1D9E75'));
+  ls.appendChild(makeNoteField(dateStr,'meal','아침 / 점심 / 저녁...'));
+  ls.appendChild(makeDivider());
+  ls.appendChild(makeSecTitle('일기','#1D9E75'));
+  ls.appendChild(makeNoteField(dateStr,'diary','오늘 하루...'));
+  lw.appendChild(ls); body.appendChild(lw);
+
+  // 공부
+  const sw=document.createElement('div'); sw.innerHTML='<div class="sec-label">공부</div>';
+  const ss=document.createElement('div'); ss.className='sec-block';
+  ss.appendChild(makeSecTitle('영어','#185FA5'));
+  ss.appendChild(makeTodoList(dateStr,'english','#185FA5'));
+  ss.appendChild(makeNoteField(dateStr,'english_note','메모...'));
+  ss.appendChild(makeDivider());
+  ss.appendChild(makeSecTitle('세무','#BA7517'));
+  ss.appendChild(makeTodoList(dateStr,'tax','#BA7517'));
+  ss.appendChild(makeNoteField(dateStr,'tax_note','메모...'));
+  sw.appendChild(ss); body.appendChild(sw);
+
+  card.appendChild(body); return card;
+}
+
+function calcProgress(mk) {
+  const monday=new Date(mk); monday.setHours(0,0,0,0);
+  let total=0, done=0;
+  for(let i=0;i<7;i++){
+    const d=new Date(monday); d.setDate(d.getDate()+i);
+    ['exercise','english','tax'].forEach(f=>getTodos(fmtKey(d),f).forEach(t=>{total++;if(t.checked)done++;}));
+  }
+  return {total,done};
+}
+
+function updateAllProgress() {
+  appData.weeks.forEach(mk => {
+    const fill=document.getElementById('pfill-'+mk);
+    const txt=document.getElementById('ptxt-'+mk);
+    if(!fill) return;
+    const {total,done}=calcProgress(mk);
+    fill.style.width=total?(done/total*100)+'%':'0%';
+    if(txt) txt.textContent=total?done+'/'+total:'';
+  });
+}
+
+function renderWeekBlock(mk, collapsed) {
+  const block=document.createElement('div'); block.className='week-block';
+  const {total,done}=calcProgress(mk);
+  const pct=total?Math.round(done/total*100):0;
+
+  const hdr=document.createElement('div'); hdr.className='week-hdr';
+  hdr.innerHTML=`
+    <div class="week-hdr-title">${weekLabel(mk)}</div>
+    <div class="week-hdr-right">
+      <div class="prog-wrap">
+        <div class="prog-bar"><div class="prog-fill" id="pfill-${mk}" style="width:${pct}%"></div></div>
+        <span class="prog-txt" id="ptxt-${mk}">${total?done+'/'+total:''}</span>
+      </div>
+      <span class="chevron" id="chev-${mk}" style="transform:rotate(${collapsed?'-90deg':'0deg'})">&#8964;</span>
+    </div>`;
+
+  const body=document.createElement('div'); body.className='week-body';
+  if(collapsed) body.style.display='none';
+
+  const monday=new Date(mk); monday.setHours(0,0,0,0);
+  const grid=document.createElement('div'); grid.className='day-grid';
+  for(let i=0;i<7;i++){
+    const d=new Date(monday); d.setDate(d.getDate()+i);
+    grid.appendChild(renderDayCard(fmtKey(d),i));
+  }
+  body.appendChild(grid);
+
+  hdr.onclick=()=>{
+    const hidden=body.style.display==='none';
+    body.style.display=hidden?'':'none';
+    document.getElementById('chev-'+mk).style.transform=hidden?'rotate(0deg)':'rotate(-90deg)';
+  };
+  block.append(hdr,body); return block;
+}
+
+function renderAll() {
+  const container=document.getElementById('weeks');
+  container.innerHTML='';
+  if(appData.weeks.length===0){
+    container.innerHTML='<div class="empty"><strong>아직 추가된 주차가 없어요</strong>위 버튼을 눌러 이번 주를 추가해보세요.</div>';
+    return;
+  }
+  appData.weeks.forEach((mk,idx)=>container.appendChild(renderWeekBlock(mk,idx>0)));
+}
+
+function addWeek() {
+  const mk=fmtKey(getMonday(new Date()));
+  if(appData.weeks.includes(mk)){alert('이번 주는 이미 추가되어 있어요.');return;}
+  appData.weeks.unshift(mk);
+  triggerSave();
+  renderAll();
+}
+
+(async function init() {
+  const remote = await remoteLoad();
+  if(remote) appData = remote;
+  document.getElementById('loading').style.display='none';
+  document.getElementById('app').style.display='';
+  renderAll();
+})();
+</script>
+</body>
+</html>
